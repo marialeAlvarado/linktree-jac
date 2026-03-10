@@ -1,126 +1,84 @@
-import React, { useEffect, useRef, useState } from 'react';
-
-declare global {
-  interface Window {
-    THREE: any;
-  }
-}
+import { useState, useMemo, useEffect } from 'react';
+import atvImage from '../assets/atv.webp';
 
 const CarAvatar = () => {
-  const mountRef = useRef<HTMLDivElement>(null);
-  const [loading, setLoading] = useState(true);
+  const [rotate, setRotate] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
-    const script = document.createElement('script');
-    script.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
-    script.async = true;
-    document.head.appendChild(script);
+    let frameId: number;
+    let startTime = Date.now();
 
-    script.onload = () => {
-      const THREE = window.THREE;
-      if (!mountRef.current) return;
+    const animate = () => {
+      const elapsed = (Date.now() - startTime) / 1000; 
 
-      const width = mountRef.current.clientWidth;
-      const height = mountRef.current.clientHeight;
 
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 1000);
-      camera.position.set(4, 2.5, 6);
+      const autoX = Math.sin(elapsed * 0.8) * 15; 
+      const autoY = Math.cos(elapsed * 0.6) * 10; 
 
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      mountRef.current.appendChild(renderer.domElement);
+      setRotate({ x: autoX, y: autoY });
 
-      // Iluminación
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-      scene.add(ambientLight);
-
-      const spotLight = new THREE.SpotLight(0xffffff, 1.2);
-      spotLight.position.set(5, 10, 5);
-      scene.add(spotLight);
-
-      const car = new THREE.Group();
-
-      // Geometría del coche
-      const bodyGeom = new THREE.BoxGeometry(2.2, 0.4, 1.1);
-      const bodyMat = new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 80 });
-      const body = new THREE.Mesh(bodyGeom, bodyMat);
-      car.add(body);
-
-      const topGeom = new THREE.BoxGeometry(1.2, 0.5, 0.9);
-      const topMat = new THREE.MeshPhongMaterial({ color: 0x334155, transparent: true, opacity: 0.7 });
-      const top = new THREE.Mesh(topGeom, topMat);
-      top.position.set(-0.2, 0.45, 0);
-      car.add(top);
-
-      const wheelGeom = new THREE.CylinderGeometry(0.25, 0.25, 0.2, 16);
-      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
-      [[0.7,-0.2,0.5],[0.7,-0.2,-0.5],[-0.7,-0.2,0.5],[-0.7,-0.2,-0.5]].forEach(pos => {
-        const wheel = new THREE.Mesh(wheelGeom, wheelMat);
-        wheel.rotation.x = Math.PI/2;
-        wheel.position.set(...pos);
-        car.add(wheel);
-      });
-
-      scene.add(car);
-      setLoading(false);
-
-      let isDragging = false;
-      let previousX = 0;
-
-      const handleDown = (x: number) => { isDragging = true; previousX = x; };
-      const handleMoveEvent = (e: MouseEvent | TouchEvent) => {
-        let clientX: number;
-        if (e instanceof MouseEvent) {
-          clientX = e.clientX;
-        } else if (e instanceof TouchEvent) {
-          clientX = e.touches[0]?.clientX ?? previousX;
-        } else {
-          return;
-        }
-        if (!isDragging) return;
-        car.rotation.y += (clientX - previousX) * 0.015;
-        previousX = clientX;
-      };
-      const handleUp = () => { isDragging = false; };
-
-      mountRef.current.addEventListener('mousedown', e => handleDown(e.clientX));
-      window.addEventListener('mousemove', handleMoveEvent);
-      window.addEventListener('mouseup', handleUp);
-      mountRef.current.addEventListener('touchstart', e => handleDown(e.touches[0].clientX), {passive: true});
-      window.addEventListener('touchmove', handleMoveEvent, {passive: true});
-      window.addEventListener('touchend', handleUp);
-
-      const animate = () => {
-        requestAnimationFrame(animate);
-        if (!isDragging) car.rotation.y += 0.005;
-        renderer.render(scene, camera);
-      };
-      animate();
-
-      const handleResize = () => {
-        if (!mountRef.current) return;
-        camera.aspect = mountRef.current.clientWidth / mountRef.current.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(mountRef.current.clientWidth, mountRef.current.clientHeight);
-      };
-      window.addEventListener('resize', handleResize);
-      
-      return () => {
-        window.removeEventListener('resize', handleResize);
-        window.removeEventListener('mousemove', handleMoveEvent);
-        window.removeEventListener('mouseup', handleUp);
-        window.removeEventListener('touchmove', handleMoveEvent);
-        window.removeEventListener('touchend', handleUp);
-      };
+      frameId = requestAnimationFrame(animate);
     };
+
+    animate();
+
+    return () => cancelAnimationFrame(frameId);
   }, []);
 
+  const particles = useMemo(() =>
+    [...Array(12)].map((_, i) => ({
+      id: i,
+      top: `${Math.random() * 100}%`,
+      left: `${Math.random() * 100}%`,
+      size: Math.random() * 3 + 1,
+    })), []);
+
   return (
-    <div className="w-full h-48 md:h-64 relative flex items-center justify-center cursor-grab active:cursor-grabbing">
-      {loading && <div className="text-slate-600 animate-pulse text-xs tracking-widest">CARGANDO MOTOR...</div>}
-      <div ref={mountRef} className="w-full h-full" />
+    <div
+      className="w-full h-80 flex items-center justify-center relative group overflow-visible"
+      style={{ perspective: "1200px" }}
+    >
+      <div className="absolute inset-0 pointer-events-none overflow-visible">
+        {particles.map((p) => (
+          <div
+            key={p.id}
+            className="absolute bg-blue-400 rounded-full mix-blend-screen animate-pulse opacity-20 group-hover:opacity-60 transition-opacity duration-1000"
+            style={{
+              top: p.top,
+              left: p.left,
+              width: `${p.size}px`,
+              height: `${p.size}px`,
+              boxShadow: `0 0 ${p.size * 4}px rgba(96, 165, 250, 0.8)`,
+              transform: `translateZ(${p.size * 40}px) translate(${rotate.x * -0.3}px, ${rotate.y * 0.3}px)`,
+              transition: 'transform 0.1s linear'
+            }}
+          />
+        ))}
+      </div>
+
+      <div
+        className="absolute bottom-10 w-56 h-4 bg-black/70 blur-2xl rounded-full"
+        style={{
+          transform: `translateX(${rotate.x * 0.8}px) scale(${1 + Math.abs(rotate.y) * 0.02})`,
+          transition: 'transform 0.1s linear'
+        }}
+      />
+
+      <div
+        className="relative"
+        style={{
+          transformStyle: "preserve-3d",
+          transform: `rotateX(${rotate.y}deg) rotateY(${rotate.x}deg)`,
+          transition: 'transform 0.1s linear' 
+        }}
+      >
+        <img
+          src={atvImage}
+          alt="JAC ATV"
+          className="w-72 md:w-96 object-contain z-10 relative drop-shadow-[0_40px_60px_rgba(0,0,0,0.8)]"
+          style={{ transform: "translateZ(80px)" }}
+        />
+      </div>
     </div>
   );
 };

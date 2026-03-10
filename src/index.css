@@ -1,1 +1,61 @@
 @import "tailwindcss";
+
+@keyframes orbital-float {
+  0% {
+    transform: perspective(1000px) rotateY(-10deg) rotateX(5deg) translateY(0px);
+  }
+  50% {
+    transform: perspective(1000px) rotateY(10deg) rotateX(-5deg) translateY(-15px);
+  }
+  100% {
+    transform: perspective(1000px) rotateY(-10deg) rotateX(5deg) translateY(0px);
+  }
+}
+
+.car-orbit-effect {
+  animation: orbital-float 6s ease-in-out infinite;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  filter: drop-shadow(0 20px 30px rgba(255, 0, 0, 0.2));
+}
+
+.car-image {
+  max-height: 225px;
+  width: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+@keyframes scan {
+  0% { left: -100%; opacity: 0; }
+  50% { opacity: 0.5; }
+  100% { left: 100%; opacity: 0; }
+}
+
+@keyframes icon-vibrate {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-8deg) scale(1.1); }
+  75% { transform: rotate(8deg) scale(1.1); }
+}
+
+.animate-scan {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(to r, transparent, rgba(255,255,255,0.1), transparent);
+  transform: skewX(-25deg);
+  animation: scan 4s infinite ease-in-out;
+}
+
+.group:hover .icon-vibrate {
+  animation: icon-vibrate 0.3s ease-in-out infinite;
+}
+
+
+
+
+
+
+
